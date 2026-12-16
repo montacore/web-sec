@@ -165,6 +165,7 @@
   <p class="error">{{.Error}}</p>
   {{end}}{{if .ShowConfirmation}}
   <p class="confirmation">
+        If an account exists for the email, Bear Mail will send a reset link shortly.
     Starter reset link: <a href="{{.ResetLink}}">{{.ResetLink}}</a>
   </p>
   {{end -}}

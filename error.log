@@ -1,0 +1,36 @@
+Submitting next lesson:
+1.2 - Why Web Security
+Continue? [y/N]: Using overridden base_url: http://localhost:3030
+You can reset to the default with `bootdev config base_url --reset`
+
+PASS  Step 1 · The Go toolchain is available 🛡︎
+────────────────────────────────────────────────────────────────────────────────
+STEP 2 · Go 1.27.2 or newer is installed
+Command: go env -json GOVERSION
+Safe step
+
+  Checks:
+
+    PASS · 1. Exit code
+      Expected: 0
+      Actual:   0
+
+    FAIL · 2. Expect jq query '.GOVERSION | [scan("[0-9]+") | tonumber] | .[1] > 27 or (.[1] == 27 and .[2] >= 2)' to yield values satisfying:
+           - bool == true
+      Error: expected jq results to contain {bool == true}
+
+  Standard output
+    {
+    	"GOVERSION": "go1.27.0"
+    }
+
+ > jq output:
+
+Query: .GOVERSION | [scan("[0-9]+") | tonumber] | .[1] > 27 or (.[1] == 27 and .[2] >= 2)
+Results:
+  - false
+
+
+🛡︎ This was a safe step.
+You haven't passed, but you also haven't lost armor or Sharpshooter progress.
+
