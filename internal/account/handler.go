@@ -14,6 +14,7 @@ import (
 	"github.com/bootdotdev/learn-web-security/internal/httpx"
 	"github.com/bootdotdev/learn-web-security/internal/logging"
 	"github.com/bootdotdev/learn-web-security/internal/templates"
+	"github.com/bootdotdev/learn-web-security/internal/auth/passwords"
 )
 
 type pageView struct {
@@ -62,6 +63,7 @@ func (handler *Handler) Page(responseWriter http.ResponseWriter, request *http.R
 		return
 	}
 	handler.logger.Event("account_accessed", map[string]any{
+		"timestamp": time.Now(),
 		"userId": current.User.ID,
 		"email": current.User.Email,
 		"expiresAt": formatTimestamp(current.Session.ExpiresAt),
@@ -75,6 +77,14 @@ func (handler *Handler) Page(responseWriter http.ResponseWriter, request *http.R
 func (handler *Handler) UpdateEmail(responseWriter http.ResponseWriter, request *http.Request) {
 	current, ok := handler.requireAuth(responseWriter, request)
 	if !ok || !handler.verifyCSRF(responseWriter, request, current.Session.CSRFToken) {
+		return
+	}
+	currentPassword := request.FormValue("currentPassword")
+	match := passwords.Verify(currentPassword, current.User.PasswordHash)
+	if currentPassword == "" || !match {
+		if err := handler.renderPage(responseWriter, http.StatusForbidden, current,  "Re-enter your current password to change your email."); err != nil {
+			handler.internalError(responseWriter, request, err)
+		}
 		return
 	}
 	email, emailErr := httpx.FormValue(request, "email")

@@ -1,0 +1,50 @@
+Submitting next lesson:
+2.12 - Reauthentication
+Continue? [y/N]: Using overridden base_url: http://localhost:3030
+You can reset to the default with `bootdev config base_url --reset`
+
+PASS  Step 1 · Bearly Secure reports that it is healthy 🛡︎
+PASS  Step 2 · Reset and seed the database 🛡︎
+PASS  Step 3 · Mabel can log in
+────────────────────────────────────────────────────────────────────────────────
+STEP 4 · A missing current password is rejected
+Request: POST http://localhost:3030/account/email
+
+  Checks:
+
+    FAIL · 1. HTTP status
+      Expected: 403
+      Actual:   500
+
+    2. Expecting response body to contain: Re-enter your current password to change your email.
+
+  Response status: 500
+
+  Response body
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Unhandled Error - Bearly Secure</title>
+        <link rel="stylesheet" href="/reset.css" />
+        <link rel="stylesheet" href="/styles.css" />
+      </head>
+      <body>
+        <main>
+    <nav class="page-nav" aria-label="Primary">
+      <a class="brand-link" href="/">Bearly Secure</a>
+    </nav>
+    <p class="eyebrow">Error 500</p>
+    <h1>Unhandled Error</h1>
+    <p class="subtitle">render account template: html/template:account: &#34;&lt;&#34; in attribute name: &#34;\n        &lt;label\n          &gt;Passw&#34;</p>
+    <p class="page-action">
+      <a class="button-link" href="/">Return to the store</a>
+    </p>
+    </main>
+      </body>
+    </html>
+
+  Variables Available:
+    - sessionCookie: session_id=f420476b6987bcbcabba6177853ed9f48e098f83de83e9ba117036ad802d1df0 (Request Header "Cookie")
+

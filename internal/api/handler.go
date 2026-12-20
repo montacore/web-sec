@@ -2,7 +2,8 @@ package api
 
 import (
 	"net/http"
-
+	"strings"
+	"slices"
 	"github.com/bootdotdev/learn-web-security/internal/accounts"
 	"github.com/bootdotdev/learn-web-security/internal/auth/sessions"
 	"github.com/bootdotdev/learn-web-security/internal/httpx"
@@ -95,11 +96,28 @@ func (handler *Handler) Products(responseWriter http.ResponseWriter, request *ht
 }
 
 func (handler *Handler) WarehouseOrders(responseWriter http.ResponseWriter, request *http.Request) {
+	apiKey := request.Header.Get("X-API-Key")
+	key, found, err := handler.apiStore.FindKey(request.Context(), apiKey)
+	if err != nil {
+		httpx.RespondWithError(responseWriter, http.StatusInternalServerError, "there was a problem retrieving api key")
+		return
+	}
+	if !found {
+		httpx.RespondWithError(responseWriter, http.StatusUnauthorized, "there was a problem with the key provided")
+		return 
+	}
+	scopes := strings.Fields(key.Scope)
+	if !slices.Contains(scopes, "orders:read") {
+
+		httpx.RespondWithError(responseWriter, http.StatusForbidden, "requested data is out of scope")
+		return
+	}
 	orders, err := handler.orderStore.ListAll(request.Context())
 	if err != nil {
 		handler.internalError(responseWriter, request, err)
 		return
 	}
+
 	responses := make([]integrationOrderResponse, 0, len(orders))
 	for _, order := range orders {
 		responses = append(responses, integrationOrderResponse{

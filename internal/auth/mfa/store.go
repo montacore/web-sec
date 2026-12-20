@@ -129,7 +129,24 @@ func verifyAt(code, secret string, timestamp time.Time) bool {
 }
 
 func (store *Store) VerifyAndConsume(ctx context.Context, userID int64, code, secret string) (bool, error) {
-	return verifyAt(code, secret, store.now()), nil
+	issuedAt := store.now()
+	ok:= verifyAt(code, secret, issuedAt)
+	if !ok{
+		return false, nil
+	}
+	window := issuedAt.Unix() / totpPeriodSeconds
+	res, err := store.queries.ConsumeTOTPStep(ctx, dbgen.ConsumeTOTPStepParams{
+		TimeStep: &window,
+		UserID: userID,
+	})
+	if err != nil {
+		return false, err
+	}
+	match, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return match == 1, nil
 }
 
 func (store *Store) ConfirmEnrollment(ctx context.Context, userID int64) ([]string, error) {
@@ -278,11 +295,20 @@ func (store *Store) DeleteChallenge(ctx context.Context, token string) error {
 }
 
 func (store *Store) ConsumeBackupCode(ctx context.Context, userID int64, code string) (bool, error) {
-	var count int
-	if err := store.database.QueryRowContext(ctx, "SELECT COUNT(*) FROM totp_backup_codes WHERE user_id = ? AND code_hash = ?", userID, hashToken(code)).Scan(&count); err != nil {
-		return false, fmt.Errorf("find TOTP backup code: %w", err)
+	res, err := store.queries.ConsumeTOTPBackupCode(ctx, dbgen.ConsumeTOTPBackupCodeParams{
+		UserID: userID,
+		CodeHash: hashToken(code),
+	})
+	if err != nil {
+		return false, fmt.Errorf("unable to consume backup code: %w", err)
 	}
-	return count == 1, nil
+
+	
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return rowsAffected == 1, nil
 }
 
 func (store *Store) CountRecentRecoveryFailures(ctx context.Context, email string) (int64, error) {
