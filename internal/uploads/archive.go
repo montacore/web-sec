@@ -52,6 +52,11 @@ func ExtractTaxDocumentArchive(encryptionKeyring Keyring, contents []byte, extra
 	if err != nil {
 		return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: "Choose a valid ZIP archive.", StatusCode: 400}
 	}
+	for _, f := range archiveReader.File {
+		if f.Mode()&os.ModeSymlink != 0 {
+			return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: "file cannot be a symbolic link"}
+		}
+	}
 	if len(archiveReader.File) > maxArchiveEntries {
 		return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: fmt.Sprintf("Archive contains more than %d entries.", maxArchiveEntries), StatusCode: 413}
 	}
@@ -62,7 +67,6 @@ func ExtractTaxDocumentArchive(encryptionKeyring Keyring, contents []byte, extra
 		}
 		uncompressedBytes += entry.UncompressedSize64
 	}
-
 	identifier := uuid.NewV4()
 	importDirectory := filepath.Join(extractionDirectory, identifier.String())
 	plannedEntries := make([]plannedArchiveEntry, 0, len(archiveReader.File))
@@ -70,6 +74,16 @@ func ExtractTaxDocumentArchive(encryptionKeyring Keyring, contents []byte, extra
 		entryDestination := filepath.Join(importDirectory, entry.Name)
 		if isIgnoredArchiveEntry(entry.Name) {
 			continue
+		}
+
+		if filepath.IsAbs(entry.Name){
+			return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: "filepath cannot be an absolute path"}
+		}
+		if strings.Contains(entry.Name, `\`) {
+			return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: "filepath cannot contain a backslash"}
+		}
+		if !isInsideDirectory(importDirectory, entryDestination) {
+			return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: "entry escapes directory"}
 		}
 		if strings.HasSuffix(entry.Name, "/") {
 			plannedEntries = append(plannedEntries, plannedArchiveEntry{directory: true, destination: entryDestination})
@@ -186,4 +200,15 @@ func discardArchiveAfterWriteFailure(archive ExtractedTaxDocumentArchive, err er
 		return ExtractedTaxDocumentArchive{}, errors.Join(err, discardErr)
 	}
 	return ExtractedTaxDocumentArchive{}, err
+}
+
+func isInsideDirectory(directory, candidatePath string) bool {
+	relativePath, err := filepath.Rel(directory, candidatePath)
+	if err != nil ||
+		relativePath == "." ||
+		relativePath == ".." ||
+		strings.HasPrefix(relativePath, ".."+string(filepath.Separator)) {
+		return false
+	}
+	return true
 }

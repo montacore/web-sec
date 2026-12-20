@@ -1,9 +1,9 @@
 package cart
 
 import (
-	"math"
 	"net/http"
 	"strconv"
+	"regexp"
 
 	"github.com/bootdotdev/learn-web-security/internal/accounts"
 	"github.com/bootdotdev/learn-web-security/internal/auth/sessions"
@@ -12,6 +12,7 @@ import (
 	"github.com/bootdotdev/learn-web-security/internal/templates"
 )
 
+var numPattern = regexp.MustCompile(`(0|[1-9][0-9]?)$`)
 type itemView struct {
 	Item
 	Availability Availability
@@ -187,10 +188,13 @@ func makeItemViews(items []Item) []itemView {
 }
 
 func parseQuantity(value string, minimum int64) (int64, bool) {
-	parsed, err := strconv.ParseFloat(value, 64)
-	if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed != math.Trunc(parsed) {
+	
+	if !numPattern.MatchString(value) {
 		return 0, false
 	}
-	quantity := int64(parsed)
-	return quantity, quantity >= minimum && quantity <= MaximumQuantity
+	floor, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	return floor, floor >= minimum && floor <= MaximumQuantity
 }

@@ -5,6 +5,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 )
 
 const signedDownloadTTL = 5 * time.Minute
@@ -15,14 +19,29 @@ func CreateSignedDownloadPath(signingKey [32]byte, fileID int64, now time.Time) 
 	return fmt.Sprintf("/files/%d/signed-download?expires=%d&signature=%s", fileID, expires, signature)
 }
 
-func VerifySignedDownload(_ [32]byte, _ int64, expiresValue, signature string, now time.Time) bool {
+func VerifySignedDownload(key [32]byte, fileID int64, expiresValue, signature string, now time.Time) bool {
+	provided, err := hex.DecodeString(signature)
+	if err != nil {
+		return false
+	}
 	if expiresValue == "" || strings.Trim(expiresValue, "0123456789") != "" || len(signature) != 64 {
 		return false
 	}
 	expires, err := strconv.ParseInt(expiresValue, 10, 64)
-	return err == nil && expires > now.Unix()
+	if err != nil || expires <= now.Unix() {
+		return false
+	}
+
+	expected  := signDownload(key, fileID, expires)
+	h, _ := hex.DecodeString(expected)
+	return subtle.ConstantTimeCompare(h, provided) == 1
+
 }
 
-func signDownload(_ [32]byte, _, _ int64) string {
-	return strings.Repeat("0", 64)
+func signDownload(key [32]byte, fileID, expiration int64) string {
+	mac := hmac.New(sha256.New, key[:])
+	payload := fmt.Sprintf("GET\n/files/%d/signed-download\n%d", fileID, expiration)
+	mac.Write([]byte(payload))
+	sig := hex.EncodeToString(mac.Sum(nil))
+	return sig
 }
