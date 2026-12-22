@@ -272,6 +272,13 @@ func clientIPKeyWithTrustedProxies(trustedProxyHops int) func(*http.Request) str
 	}
 }
 
+func setCSP(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) { 
+		responseWriter.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+		next.ServeHTTP(responseWriter, request)
+})
+}
+
 func boolToInt64(value bool) int64 {
 	if value {
 		return 1

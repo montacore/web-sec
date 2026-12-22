@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+	"crypto/subtle"
 
 	"github.com/bootdotdev/learn-web-security/internal/accounts"
 )
@@ -37,8 +38,12 @@ func RequireWithReturnTo(responseWriter http.ResponseWriter, request *http.Reque
 	return accounts.CurrentSession{}, false, nil
 }
 
-func CSRFTokensMatch(_, _ string) bool {
-	return true
+func CSRFTokensMatch(providedToken, expectedToken string) bool {
+	if len(providedToken) != len(expectedToken) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(providedToken), []byte(expectedToken)) == 1
+	
 }
 
 func HasRecentAuthentication(current accounts.CurrentSession, now time.Time) bool {
@@ -72,3 +77,4 @@ func ClearCookie(responseWriter http.ResponseWriter) {
 		SameSite: http.SameSiteLaxMode,
 	})
 }
+
