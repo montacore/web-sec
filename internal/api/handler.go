@@ -52,6 +52,8 @@ func (handler *Handler) AccountOrders(responseWriter http.ResponseWriter, reques
 		handler.internalError(responseWriter, request, err)
 		return
 	}
+	accountOrdersResponses := make([]ordersResponse{}, 0, len(orders))
+
 	httpx.RespondWithJSON(responseWriter, http.StatusOK, map[string]any{"orders": orders})
 }
 
@@ -92,8 +94,18 @@ func (handler *Handler) Products(responseWriter http.ResponseWriter, request *ht
 		handler.internalError(responseWriter, request, err)
 		return
 	}
+	productResponses := make([]productResponse, 0, len(products))
+	for _, product := range products {
+		productResponses := append(productResponses, productResponse{
+			ID: product.ID,
+			Name: product.Name,
+			Description: product.Description,
+			ImagePath: product.ImagePath,
+			PriceCents: product.PriceCents,
+		})
+	}
 	responseWriter.Header().Set("Access-Control-Allow-Origin", "*" )
-	httpx.RespondWithJSON(responseWriter, http.StatusOK, map[string]any{"products": products})
+	httpx.RespondWithJSON(responseWriter, http.StatusOK, productResponses )
 }
 
 func (handler *Handler) WarehouseOrders(responseWriter http.ResponseWriter, request *http.Request) {
@@ -156,4 +168,33 @@ func (handler *Handler) ProductsPreflight(responseWriter http.ResponseWriter, re
 	responseWriter.WriteHeader(http.StatusNoContent)
 }
 
+type productResponse struct {
+	ID int64 `json:"id"`
+	Name string `json:"name"`
+	Description string `json:"description"`
+	ImagePath string `json:"image_path"`
+	PriceCents int64 `json:"price_cents"`
+}
 
+type orderResponse struct {
+	ID int64 `json:"id"`
+	Status string `json:"status"`
+	TotalCents int64 `json:"total_cents"`
+	CreatedAt string `json:"created_at"`
+}
+
+func toProductResponse(product storefront.Product) productResponse {
+	return productResponse{
+		ID: product.ID,
+		Name: product.Name,
+		Description: product.Description,
+		ImagePath: product.ImagePath,
+		PriceCents: product.PriceCents,
+	}
+}
+
+func toOrderResponse(order Order) orderResponse {
+	return orderResponse{
+	
+	}
+}
