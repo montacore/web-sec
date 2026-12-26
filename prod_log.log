@@ -1,0 +1,60 @@
+Submitting next lesson:
+7.1 - Data Leaks
+Continue? [y/N]: Using overridden base_url: http://localhost:3030
+You can reset to the default with `bootdev config base_url --reset`
+
+PASS  Step 1 · Bearly Secure reports that it is healthy 🛡︎
+PASS  Step 2 · Reset and seed the database 🛡︎
+PASS  Step 3 · Mabel can log in to use the orders API
+────────────────────────────────────────────────────────────────────────────────
+STEP 4 · Every product uses the explicit public response shape
+Request: GET http://localhost:3030/api/products
+
+  Checks:
+
+    PASS · 1. HTTP status
+      Expected: 200
+      Actual:   200
+
+    FAIL · 2. JSON all(.products[]; ((keys | sort) == ["description", "id", "image_path", "name", "price_cents"])) and ([.products[].name] | sort) == ["CORS Fox", "CSRF Ferret", "Classic Teddy", "OAuth Otter", "Rate Limit Raccoon", "SQLi Sloth", "XSS Axolotl"]
+      Expected: true
+      Actual:   unavailable (cannot iterate over: null)
+      Error: cannot iterate over: null
+
+  Response status: 200
+
+  Response body
+    {
+      "product": [
+        {
+          "id": 3,
+          "name": "CORS Fox",
+          "description": "Friendly from every origin. Probably too friendly.",
+          "image_path": "/product-photos/cors-fox.webp",
+          "price_cents": 2799
+        },
+        {
+          "id": 4,
+          "name": "CSRF Ferret",
+          "description": "Small, fast, and always doing things you didn’t ask for.",
+          "image_path": "/product-photos/csrf-ferret.webp",
+          "price_cents": 3210
+        },
+        {
+          "id": 1,
+          "name": "Classic Teddy",
+          "description": "A suspiciously trustworthy bear.",
+          "image_path": "/product-photos/teddy-bear.webp",
+          "price_cents": 2499
+        },
+        {
+          "id": 5,
+          "name": "OAuth Otter",
+          "description": "Trusts everyone at the river. Heedless of outboard motors.",
+          "image_path": "/product-photos/oauth-otter.webp",
+          "price_cents": 3499
+        },
+        {
+          "id": 7,
+    ... output visually truncated
+
