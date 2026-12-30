@@ -7,10 +7,12 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"io/fs"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+	"github.com/joho/godotenv"
 )
 
 const (
@@ -36,6 +38,7 @@ type Config struct {
 	MaxPublicProductResults    int
 	ActiveEncryptionKeyVersion string
 	EncryptionKeys             map[string][32]byte
+	DownloadSigningKey		   [32]byte
 }
 
 type AttackerLabConfig struct {
@@ -43,11 +46,19 @@ type AttackerLabConfig struct {
 }
 
 func Load(workingDirectory string) (Config, error) {
-	return Parse(processEnvironment(), workingDirectory)
+	mergedSettings, err := loadValues(workingDirectory)
+	if err != nil {
+		return Config{}, err
+	}
+	return Parse(mergedSettings, workingDirectory)
 }
 
 func LoadAttackerLab(workingDirectory string) (AttackerLabConfig, error) {
-	return ParseAttackerLab(processEnvironment())
+	mergedSettings, err := loadValues(workingDirectory)
+	if err != nil {
+		return AttackerLabConfig{}, err
+	}
+	return ParseAttackerLab(mergedSettings)
 }
 
 func Parse(environment map[string]string, workingDirectory string) (Config, error) {
@@ -77,9 +88,21 @@ func Parse(environment map[string]string, workingDirectory string) (Config, erro
 	if databasePath == "" {
 		databasePath = filepath.Join(workingDirectory, "data", defaultDatabaseFilename)
 	}
+	key, err := requireEnvironmentVariable(environment, "PAWPAL_API_KEY")
+	if err != nil {
+		return Config{}, err
+	}
 
+	downloadKey, err := requireEnvironmentVariable(environment, "DOWNLOAD_SIGNING_KEY")
+	if err != nil {
+		return Config{}, err
+	}
+	downloadSigningKey, err := hex.DecodeString(downloadKey)
+	if err != nil || len(downloadSigningKey) != 32 {
+		return Config{},errors.New("download signing key must be 32 bytes") 
+	}
 	return Config{
-		PawPalAPIKey:               "bs_test_pawpal_starter_key",
+		PawPalAPIKey:               key,
 		AppOrigin:                  appOrigin,
 		Port:                       port,
 		DatabasePath:               databasePath,
@@ -89,6 +112,7 @@ func Parse(environment map[string]string, workingDirectory string) (Config, erro
 		MaxPublicProductResults:    MaxPublicProductResults,
 		ActiveEncryptionKeyVersion: activeEncryptionKeyVersion,
 		EncryptionKeys:             encryptionKeys,
+		DownloadSigningKey:        [32]byte(downloadSigningKey),
 	}, nil
 }
 
@@ -219,4 +243,29 @@ func normalizeEncryptionVersion(version string) (string, error) {
 		}
 	}
 	return normalized, nil
+}
+
+func requireEnvironmentVariable(environment map[string]string, PAWPAL_API_KEY string) (string, error) {
+	value := environment[PAWPAL_API_KEY]
+	if value == "" {
+		return "", fmt.Errorf("missing required environment variable: %s", PAWPAL_API_KEY)
+	}
+	return value, nil
+}
+
+
+func loadValues(dir string) (map[string]string, error) {
+	env := processEnvironment()
+	values, err := godotenv.Read(filepath.Join(dir, ".env"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist){
+		return nil, err
+	}
+	if values == nil {
+		values = make(map[string]string)
+	}
+	for key, value := range env {
+		values[key] = value 
+	}
+
+	return values, nil
 }
