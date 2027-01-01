@@ -62,11 +62,33 @@ func (keyring *Keyring) ActiveVersion() string {
 }
 
 func (keyring *Keyring) Encrypt(plaintext []byte) (string, error) {
-	return string(plaintext), nil
+	ring, err := requireKeyring(keyring)
+	if err != nil { return "", err }
+	key, ok := ring.keys[ring.activeVersion]
+	if !ok { return "", errors.New("missing current key") }
+	payload, err := Encrypt(plaintext, key)
+	if err != nil { return "", err }
+	return serializeEncryptedPayload(versionedEncryptedPayload{
+		KeyVersion: ring.activeVersion,
+		Nonce: payload.Nonce,
+		AuthTag: payload.AuthTag,
+		Ciphertext: payload.Ciphertext,
+		})
 }
 
 func (keyring *Keyring) Decrypt(serialized string) ([]byte, error) {
-	return []byte(serialized), nil
+	ring, err := requireKeyring(keyring)
+	if err != nil { return nil, err }
+	payload, err := deserializeEncryptedPayload(serialized)
+	key, ok := ring.keys[payload.KeyVersion]
+	if !ok { return nil, errors.New("missing required key for decryption") }
+	res, err := Decrypt(EncryptedPayload{
+		Nonce: payload.Nonce,
+		AuthTag: payload.AuthTag,
+		Ciphertext: payload.Ciphertext,
+	}, key)
+	if err != nil { return nil, err }
+	return res, nil
 }
 
 func requireKeyring(keyring *Keyring) (*Keyring, error) {
